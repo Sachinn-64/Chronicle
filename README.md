@@ -27,6 +27,16 @@ chronicle doctor        # check the installation and agent integrations
 
 Set `CHRONICLE_HOME` to use a different data directory. During development, run `npm run dev -- <command>` and `npm test`.
 
+### Use it from inside Claude Code
+
+The Chronicle plugin lets Claude answer questions like "what was I working on in this repo?" or "which sessions crashed?", and hands you the command to resume one. Install the CLI first, then the plugin:
+
+```
+/plugin install chronicle --marketplace Sachinn-64/Chronicle
+```
+
+On Claude Code older than 2.1.275, add the marketplace first: `/plugin marketplace add Sachinn-64/Chronicle`, then `/plugin install chronicle@chronicle`.
+
 ---
 
 ## Why Chronicle?
@@ -248,6 +258,8 @@ src/
 │   └── claude-code/ # transcript parser, live-process detection, resume
 └── cli/             # Commander entry point, commands, formatting
 test/                # Vitest suites with a fake ~/.claude fixture
+plugin/              # Claude Code plugin (skill that drives the CLI)
+.claude-plugin/      # marketplace.json, so the repo can be added as a plugin marketplace
 ```
 
 ---

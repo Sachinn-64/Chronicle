@@ -3,12 +3,31 @@
   "version": "0.1.0",
   "description": "Universal AI session and context continuity engine for developers",
   "type": "module",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "MIT",
+  "author": "Sachinn-64",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sachinn-64/Chronicle.git"
+  },
+  "homepage": "https://github.com/Sachinn-64/Chronicle#readme",
+  "bugs": {
+    "url": "https://github.com/Sachinn-64/Chronicle/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "ai",
+    "sessions",
+    "resume",
+    "cli",
+    "developer-tools"
+  ],
   "bin": {
     "chronicle": "./dist/cli/index.js",
     "chron": "./dist/cli/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -17,7 +36,8 @@
     "dev": "tsx src/cli/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

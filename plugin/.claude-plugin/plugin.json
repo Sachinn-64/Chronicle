@@ -1,0 +1,17 @@
+{
+  "name": "chronicle",
+  "description": "Find, inspect and resume your Claude Code sessions across terminals and projects, using the Chronicle CLI.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Sachinn-64"
+  },
+  "homepage": "https://github.com/Sachinn-64/Chronicle",
+  "repository": "https://github.com/Sachinn-64/Chronicle",
+  "keywords": [
+    "sessions",
+    "resume",
+    "recovery",
+    "history"
+  ],
+  "license": "MIT"
+}

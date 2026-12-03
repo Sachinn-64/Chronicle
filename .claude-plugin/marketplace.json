@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "chronicle",
+  "description": "Find, inspect and resume your Claude Code sessions across terminals and projects.",
+  "owner": {
+    "name": "Sachinn-64"
+  },
+  "plugins": [
+    {
+      "name": "chronicle",
+      "description": "Find, inspect and resume your Claude Code sessions across terminals and projects, using the Chronicle CLI.",
+      "source": "./plugin",
+      "category": "productivity",
+      "homepage": "https://github.com/Sachinn-64/Chronicle"
+    }
+  ]
+}
