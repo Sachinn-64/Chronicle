@@ -1,7 +1,7 @@
 {
   "name": "chronicle-dev",
   "version": "0.1.0",
-  "description": "Universal AI session and context continuity engine for developers",
+  "description": "Find and resume your Claude Code sessions across terminals and projects, even after a crash or restart.",
   "type": "module",
   "license": "MIT",
   "author": "Sachinn-64",
@@ -14,16 +14,28 @@
     "url": "https://github.com/Sachinn-64/Chronicle/issues"
   },
   "keywords": [
+    "claude",
     "claude-code",
+    "anthropic",
     "ai",
-    "sessions",
+    "ai-agent",
+    "coding-agent",
+    "agentic-coding",
+    "session",
+    "session-manager",
     "resume",
+    "restore",
+    "crash-recovery",
+    "history",
+    "terminal",
     "cli",
-    "developer-tools"
+    "developer-tools",
+    "productivity",
+    "local-first"
   ],
   "bin": {
-    "chronicle": "./dist/cli/index.js",
-    "chron": "./dist/cli/index.js"
+    "chronicle": "dist/cli/index.js",
+    "chron": "dist/cli/index.js"
   },
   "files": [
     "dist"

@@ -1,19 +1,34 @@
 # Chronicle
 
-**Universal AI session and context continuity engine for developers.**
+**Find and resume your Claude Code sessions after closing a terminal, a crash or a restart.**
 
-Chronicle keeps your AI coding sessions persistent, recoverable, searchable and transferable across terminals, projects, machines and AI coding agents (Claude Code, OpenAI Codex, Cursor, and more).
+[![npm](https://img.shields.io/npm/v/chronicle-dev)](https://www.npmjs.com/package/chronicle-dev) [![license](https://img.shields.io/npm/l/chronicle-dev)](LICENSE)
 
-> **Status:** Pre-alpha. Phase 1 (Foundation) and the core of Phase 2 (Claude Code discovery, live-process detection and native resume) work today: `chronicle init`, `list`, `status`, `projects`, `show`, `resume`, `doctor`. Everything else below is planned.
+You run Claude Code in five terminals across three repos. You close them, or your Mac restarts. Which conversation was which? Chronicle keeps track of every session on your machine, shows which ones are running or crashed, and reopens the exact conversation with one command.
 
-## Getting Started
+```
+$ chronicle status
+Chronicle  ~/code/chronicle
+  ID        AGENT   TITLE                     BRANCH    STATUS          LAST ACTIVE  TTY
+  26dcc804  Claude  README cleanup            main      ● active (busy) just now     ttys022
 
-Requires Node.js 20+ and macOS (Linux is expected to work but has not been tested).
+api  ~/code/api
+  ID        AGENT   TITLE                     BRANCH    STATUS          LAST ACTIVE  TTY
+  d24bb507  Claude  Fix rate limiter          feat/rl   ! interrupted   2h ago       —
+
+$ chronicle resume d24b
+```
+
+Everything stays on your machine. Chronicle only reads Claude Code's files and never changes your repos.
+
+> **Status:** early. Works today with Claude Code on macOS: `init`, `list`, `status`, `projects`, `show`, `resume`, `doctor`. Support for Codex and Cursor, search and handoffs between agents are planned (see the roadmap below).
+
+## Install
+
+Requires Node.js 20+ and macOS (Linux should work but hasn't been tested).
 
 ```bash
-npm install
-npm run build
-npm link                # puts `chronicle` (and the `chron` alias) on your PATH
+npm install -g chronicle-dev
 
 chronicle init          # creates ~/.chronicle and imports existing Claude Code sessions
 chronicle list          # all sessions, grouped by project
@@ -23,9 +38,19 @@ chronicle resume <id>   # reopen the original conversation in this terminal
 chronicle doctor        # check the installation and agent integrations
 ```
 
-`<id>` can be the start of a Chronicle ID, a native Claude session ID, or part of the session title (`chronicle resume "auth"`).
+`<id>` can be the start of a Chronicle ID, a native Claude session ID, or part of the session title (`chronicle resume "auth"`). `chron` works as a short alias for `chronicle`.
 
-Set `CHRONICLE_HOME` to use a different data directory. During development, run `npm run dev -- <command>` and `npm test`.
+Set `CHRONICLE_HOME` to use a different data directory.
+
+### From source
+
+```bash
+npm install
+npm run build
+npm link
+```
+
+During development, run `npm run dev -- <command>` and `npm test`.
 
 ### Use it from inside Claude Code
 
