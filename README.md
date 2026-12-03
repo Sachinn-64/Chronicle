@@ -23,7 +23,7 @@ chronicle resume <id>   # reopen the original conversation in this terminal
 chronicle doctor        # check the installation and agent integrations
 ```
 
-`<id>` can be the start of a Chronicle ID, a native Claude session ID, or part of the session title (`chronicle resume "legend"`).
+`<id>` can be the start of a Chronicle ID, a native Claude session ID, or part of the session title (`chronicle resume "auth"`).
 
 Set `CHRONICLE_HOME` to use a different data directory. During development, run `npm run dev -- <command>` and `npm test`.
 
@@ -39,8 +39,6 @@ AI coding agents work in separate, short-lived sessions. Developers run several 
 - How do I hand this task to a different agent without explaining everything again?
 
 Chronicle adds a **local-first infrastructure layer above AI coding sessions** to answer those questions.
-
-> AI development sessions should never feel disposable. You should be able to recover, search and transfer every session, and continue exactly where you left off.
 
 Chronicle is **not** a terminal multiplexer and **not** just a conversation viewer.
 
@@ -80,11 +78,6 @@ Chronicle treats these as separate capabilities:
 ```
 WORKSPACES
 
-stdlib/
-  ● Claude  - Vega plotting          vega-legend-ctor   active
-  ○ Claude  - ndarray kernels        ndarray-kernels    paused
-  ○ Codex   - PR review              main               completed
-
 Forge/
   ● Claude  - Backend architecture   feat/api           active
   ! Codex   - Database implementation feat/db           interrupted
@@ -117,7 +110,7 @@ The CLI is called `chronicle`, with `chron` as a short alias (`chron resume 7f3a
 | `chronicle config` | Manage configuration |
 
 ```bash
-chronicle search "Why did we change the Value constructor?" --project stdlib --agent claude
+chronicle search "Why did we switch to WAL mode?" --project forge --agent claude
 chronicle handoff 7f3a --to codex
 chronicle resume 7f3a
 ```
@@ -212,8 +205,8 @@ Context handoffs use a **universal, agent-independent context format**. We never
 | Agent | Native session data | Live processes | Native resume | Status |
 |---|---|---|---|---|
 | Claude Code | `~/.claude/projects/<encoded-cwd>/<session-id>.jsonl` | `~/.claude/sessions/<pid>.json`, checked against `ps` | `claude --resume <id>`, run from the original cwd | **Verified** on 2.1.x, macOS |
-| OpenAI Codex CLI | JSONL rollouts under `~/.codex/sessions/` | TBD | `codex resume <id>` | Not verified yet (Phase 6) |
-| Cursor | Depends on what public interfaces are available | TBD | TBD | Not started |
+| OpenAI Codex CLI | JSONL rollouts under `~/.codex/sessions/` | Not investigated yet | `codex resume <id>` | Not verified yet (Phase 6) |
+| Cursor | Not investigated yet | Not investigated yet | Not investigated yet | Not started |
 
 These are internal formats, not public APIs, so the adapters read them defensively and only ever read them. The location honours `CLAUDE_CONFIG_DIR`.
 
@@ -309,9 +302,3 @@ test/                # Vitest suites with a fake ~/.claude fixture
 | macOS | Primary target |
 | Linux | Planned |
 | Windows | Planned |
-
----
-
-## License
-
-TBD
