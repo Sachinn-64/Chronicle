@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { restoreTranscript, transcriptLines } from '../src/core/archive.js';
 import { AmbiguousSessionError, SessionNotFoundError } from '../src/core/session-manager.js';
 import { FakeClaudeHome, openTestChronicle } from './helpers.js';
 
@@ -108,6 +109,31 @@ describe('SessionManager', () => {
     fs.rmSync(claude.transcriptPath('/repos/app', id));
     await chronicle.manager.syncAll();
     expect(chronicle.sessions.findByNative('claude-code', id)?.status).toBe('unknown');
+  });
+
+  it('archives transcripts, keeps a deleted one resumable and can restore it', async () => {
+    const claude = new FakeClaudeHome();
+    const id = claude.writeTranscript({ cwd: '/repos/app', turns: [{ prompt: 'keep me' }] });
+    const chronicle = openTestChronicle(claude, { archive: true });
+    const [first] = await chronicle.manager.syncAll();
+    expect(first!.archived).toBe(1);
+    let s = chronicle.sessions.findByNative('claude-code', id)!;
+    expect(s.archivePath && fs.existsSync(s.archivePath)).toBe(true);
+    const [second] = await chronicle.manager.syncAll();
+    expect(second!.archived).toBe(0); // unchanged transcript is not copied again
+
+    const original = fs.readFileSync(s.transcriptPath!, 'utf8');
+    fs.rmSync(s.transcriptPath!);
+    await chronicle.manager.syncAll();
+    s = chronicle.sessions.findByNative('claude-code', id)!;
+    expect(s.status).toBe('paused');
+
+    const lines: string[] = [];
+    for await (const l of transcriptLines(s)!) lines.push(l);
+    expect(lines.join('\n') + '\n').toBe(original);
+
+    await restoreTranscript(s);
+    expect(fs.readFileSync(s.transcriptPath!, 'utf8')).toBe(original);
   });
 
   it('resolves sessions by id prefix, native id and title', async () => {

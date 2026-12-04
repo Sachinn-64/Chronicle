@@ -1,5 +1,6 @@
 import type { AgentId } from '../core/types.js';
 import { ClaudeCodeAdapter } from './claude-code/index.js';
+import { CodexAdapter } from './codex/index.js';
 import type { AgentAdapter } from './types.js';
 
 export class AdapterRegistry {
@@ -29,7 +30,7 @@ export class AdapterRegistry {
   }
 }
 
-/** Adapters shipped with this build. Codex and Cursor arrive in Phase 6. */
+/** Adapters shipped with this build. Cursor is not supported yet. */
 export function defaultRegistry(): AdapterRegistry {
-  return new AdapterRegistry([new ClaudeCodeAdapter()]);
+  return new AdapterRegistry([new ClaudeCodeAdapter(), new CodexAdapter()]);
 }

@@ -83,12 +83,17 @@ function when(ts: number): string {
 /** Turn an entry into a short phrase, e.g. "crashed" or "resumed (fork)". */
 function describe(e: HistoryEntry): string {
   if (e.type === 'started') return 'started';
-  if (e.type === 'resumed') return e.data?.fork ? 'resumed (fork)' : 'resumed';
+  if (e.type === 'resumed') return e.data?.fork ? 'resumed (fork)' : e.data?.newWindow ? 'resumed (new window)' : 'resumed';
+  if (e.type === 'handoff') return c.cyan(`handed off → ${e.data?.to === 'codex' ? 'Codex' : 'Claude'}`);
+  if (e.type === 'checkpoint') return 'checkpoint' + (e.data?.note ? c.dim(` (${String(e.data.note)})`) : '');
+  if (e.type === 'restored') return c.yellow('transcript restored');
   if (e.type === 'status_changed') {
     const from = e.data?.from as SessionStatus | undefined;
     const to = e.data?.to as SessionStatus | undefined;
     if (to === 'interrupted') return statusBadge('interrupted') + c.dim(' (crashed)');
     if (to === 'active') return statusBadge('active') + c.dim(' (running again)');
+    if (to === 'completed') return statusBadge('completed') + c.dim(' (marked done)');
+    if (to === 'recoverable') return statusBadge('recoverable');
     if (from === 'active' && to === 'paused') return statusBadge('paused') + c.dim(' (exited)');
     if (to === 'unknown') return statusBadge('unknown') + c.dim(' (transcript deleted)');
     if (to) return statusBadge(to);

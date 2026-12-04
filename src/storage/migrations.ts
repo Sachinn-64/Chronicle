@@ -94,6 +94,73 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX idx_decisions_project ON decisions(project_id);
     `,
   },
+  {
+    version: 2,
+    name: 'archive, context, search index, memory',
+    sql: /* sql */ `
+      -- Gzipped copy of the agent's transcript under ~/.chronicle/archive, so a
+      -- session survives the agent deleting its own file.
+      ALTER TABLE sessions ADD COLUMN archive_path TEXT;
+      ALTER TABLE sessions ADD COLUMN archived_mtime INTEGER;
+      ALTER TABLE sessions ADD COLUMN archived_at INTEGER;
+
+      -- Structured context extracted from the transcript (JSON), cached per
+      -- transcript fingerprint. Also marks the session as indexed for search.
+      CREATE TABLE session_context (
+        session_id    TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+        source_mtime  INTEGER NOT NULL,
+        source_size   INTEGER NOT NULL,
+        context       TEXT NOT NULL,
+        updated_at    INTEGER NOT NULL
+      );
+
+      -- Full-text index over prompts and replies.
+      CREATE VIRTUAL TABLE message_fts USING fts5(
+        text,
+        session_id UNINDEXED,
+        role UNINDEXED,
+        at UNINDEXED,
+        tokenize = 'porter unicode61'
+      );
+
+      -- Project memory shared across sessions and agents.
+      CREATE TABLE memories (
+        id                 TEXT PRIMARY KEY,
+        project_id         TEXT REFERENCES projects(id) ON DELETE CASCADE,
+        kind               TEXT NOT NULL CHECK (kind IN ('decision','convention','issue','note','todo')),
+        text               TEXT NOT NULL,
+        source_agent       TEXT,
+        source_session_id  TEXT REFERENCES sessions(id) ON DELETE SET NULL,
+        origin_machine     TEXT,
+        created_at         INTEGER NOT NULL,
+        updated_at         INTEGER NOT NULL,
+        deleted_at         INTEGER
+      );
+      CREATE INDEX idx_memories_project ON memories(project_id, updated_at DESC);
+    `,
+  },
+  {
+    version: 3,
+    name: 'sync',
+    sql: /* sql */ `
+      -- Sessions seen on other machines through \`chronicle sync\`. Read-only here.
+      CREATE TABLE remote_sessions (
+        machine_id     TEXT NOT NULL,
+        session_id     TEXT NOT NULL,
+        machine_name   TEXT,
+        data           TEXT NOT NULL,
+        last_activity  INTEGER,
+        PRIMARY KEY (machine_id, session_id)
+      );
+
+      CREATE TABLE sync_state (
+        machine_id      TEXT PRIMARY KEY,
+        machine_name    TEXT,
+        last_pulled_at  INTEGER,
+        last_exported   INTEGER
+      );
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

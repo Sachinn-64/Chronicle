@@ -1,6 +1,6 @@
 {
   "name": "chronicle",
-  "description": "Find, inspect and resume your Claude Code sessions across terminals and projects, using the Chronicle CLI.",
+  "description": "Find, inspect and resume your Claude Code and Codex sessions across terminals and projects, using the Chronicle CLI.",
   "version": "0.1.0",
   "author": {
     "name": "Sachinn-64"

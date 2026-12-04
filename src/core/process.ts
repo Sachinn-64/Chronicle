@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export interface ProcessInfo {
   pid: number;
@@ -59,4 +61,53 @@ export function parseEtime(etime: string): number | null {
   if (!m) return null;
   const [, d, h, mi, s] = m;
   return (((Number(d ?? 0) * 24 + Number(h ?? 0)) * 60 + Number(mi)) * 60 + Number(s)) * 1000;
+}
+
+/**
+ * Which processes have each of `files` open, via one `lsof` call.
+ * Returns path -> pids. Files nobody has open are absent from the map.
+ * Throws if lsof is missing or fails for another reason.
+ */
+export function openFileHolders(files: string[]): Map<string, number[]> {
+  const result = new Map<string, number[]>();
+  if (!files.length) return result;
+  let out: string;
+  try {
+    out = execFileSync('lsof', ['-w', '-F', 'pn', '--', ...files], {
+      encoding: 'utf8',
+      timeout: 10_000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch (err) {
+    // lsof exits 1 when none of the files are open; stdout is still valid.
+    const e = err as { status?: number; stdout?: string };
+    if (e.status === 1) out = e.stdout ?? '';
+    else throw err;
+  }
+  let pid: number | null = null;
+  for (const line of out.split('\n')) {
+    if (line.startsWith('p')) pid = Number(line.slice(1));
+    else if (line.startsWith('n') && pid != null) {
+      const name = line.slice(1);
+      const pids = result.get(name) ?? [];
+      if (!pids.includes(pid)) pids.push(pid);
+      result.set(name, pids);
+    }
+  }
+  return result;
+}
+
+/** Full path of an executable on PATH, or null. Paths are returned as given. */
+export function findExecutable(cmd: string): string | null {
+  if (cmd.includes('/')) return cmd;
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+    const p = path.join(dir, cmd);
+    try {
+      fs.accessSync(p, fs.constants.X_OK);
+      return p;
+    } catch {
+      /* keep looking */
+    }
+  }
+  return null;
 }

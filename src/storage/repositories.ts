@@ -30,6 +30,9 @@ interface SessionRow {
   transcript_path: string | null;
   transcript_mtime: number | null;
   transcript_size: number | null;
+  archive_path: string | null;
+  archived_mtime: number | null;
+  archived_at: number | null;
   message_count: number;
   started_at: number | null;
   last_activity: number | null;
@@ -61,6 +64,10 @@ const toSession = (r: SessionRow): Session => ({
   terminalId: r.terminal_id,
   activity: r.activity,
   transcriptPath: r.transcript_path,
+  transcriptMtime: r.transcript_mtime,
+  archivePath: r.archive_path,
+  archivedMtime: r.archived_mtime,
+  archivedAt: r.archived_at,
   messageCount: r.message_count,
   startedAt: r.started_at,
   lastActivity: r.last_activity,
@@ -255,6 +262,19 @@ export class SessionRepository {
          WHERE id = @id`,
       )
       .run({ ...update, id, updatedAt: this.now() });
+  }
+
+  markArchived(id: string, archivePath: string, sourceMtime: number, at: number): void {
+    this.db
+      .prepare('UPDATE sessions SET archive_path = ?, archived_mtime = ?, archived_at = ? WHERE id = ?')
+      .run(archivePath, sourceMtime, at, id);
+  }
+
+  /** Point a session at a transcript restored from the archive. */
+  setTranscript(id: string, transcriptPath: string, mtime: number, size: number): void {
+    this.db
+      .prepare('UPDATE sessions SET transcript_path = ?, transcript_mtime = ?, transcript_size = ?, updated_at = ? WHERE id = ?')
+      .run(transcriptPath, mtime, size, this.now(), id);
   }
 
   touch(id: string, lastActivity: number): void {

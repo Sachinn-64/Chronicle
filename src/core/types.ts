@@ -59,6 +59,13 @@ export interface Session {
   /** Agent-reported activity while running, e.g. "busy" | "idle". */
   activity: string | null;
   transcriptPath: string | null;
+  /** mtime of the transcript when last parsed. */
+  transcriptMtime: number | null;
+  /** Gzipped copy in ~/.chronicle/archive, if archived. */
+  archivePath: string | null;
+  /** transcriptMtime at the time of the last archive. */
+  archivedMtime: number | null;
+  archivedAt: number | null;
   messageCount: number;
   startedAt: number | null;
   lastActivity: number | null;

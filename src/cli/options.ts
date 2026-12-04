@@ -1,4 +1,6 @@
+import path from 'node:path';
 import type { Chronicle } from '../core/chronicle.js';
+import type { Session } from '../core/types.js';
 import { CliError } from './context.js';
 
 const UNIT_MS: Record<string, number> = {
@@ -32,4 +34,27 @@ export function matchProjects(chronicle: Chronicle, needle: string): Set<string>
     .filter((p) => p.name.toLowerCase().includes(n) || p.repositoryPath.toLowerCase().includes(n));
   if (!matched.length) throw new CliError(`No project matches '${needle}'. See 'chronicle projects'.`);
   return new Set(matched.map((p) => p.id));
+}
+
+/**
+ * The session the user most likely means when they don't name one: a running
+ * session in this directory, else in this project, most recent first.
+ */
+export function currentSession(chronicle: Chronicle, cwd: string = process.cwd()): Session {
+  const here = path.resolve(cwd);
+  const running = chronicle.sessions.list({ statuses: ['active'] });
+  const inside = (dir: string) => here === dir || here.startsWith(dir + path.sep);
+  const exact = running.filter((s) => s.workingDirectory === here);
+  if (exact.length) return exact[0]!;
+  const sameProject = running.filter((s) => {
+    const p = s.projectId ? chronicle.projects.get(s.projectId) : null;
+    return inside(s.workingDirectory) || (p && inside(p.repositoryPath));
+  });
+  if (sameProject.length) return sameProject[0]!;
+  throw new CliError("No running session in this directory. Pass a session id (see 'chronicle status').");
+}
+
+/** Resolve an explicit reference, or fall back to the current session. */
+export function sessionOrCurrent(chronicle: Chronicle, ref: string | undefined): Session {
+  return ref ? chronicle.manager.resolve(ref) : currentSession(chronicle);
 }

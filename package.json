@@ -1,7 +1,7 @@
 {
   "name": "chronicle-dev",
   "version": "0.1.1",
-  "description": "Find and resume your Claude Code sessions across terminals and projects, even after a crash or restart.",
+  "description": "Find, resume and hand off your Claude Code and Codex sessions: crash recovery, search, shared project memory over MCP.",
   "type": "module",
   "license": "MIT",
   "author": "Sachinn-64",
@@ -17,6 +17,8 @@
     "claude",
     "claude-code",
     "anthropic",
+    "codex",
+    "openai-codex",
     "ai",
     "ai-agent",
     "coding-agent",
@@ -31,7 +33,11 @@
     "cli",
     "developer-tools",
     "productivity",
-    "local-first"
+    "local-first",
+    "mcp",
+    "handoff",
+    "project-memory",
+    "search"
   ],
   "bin": {
     "chronicle": "dist/cli/index.js",

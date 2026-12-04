@@ -1,0 +1,243 @@
+{
+  "name": "chronicle-sessions",
+  "displayName": "Chronicle Sessions",
+  "description": "Browse and resume your Claude Code and Codex sessions from VS Code, using the Chronicle CLI.",
+  "version": "0.1.0",
+  "publisher": "Sachinn-64",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sachinn-64/Chronicle"
+  },
+  "homepage": "https://github.com/Sachinn-64/Chronicle#readme",
+  "bugs": {
+    "url": "https://github.com/Sachinn-64/Chronicle/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude-code",
+    "codex",
+    "session",
+    "resume",
+    "ai"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onView:chronicle.sessions",
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "chronicle",
+          "title": "Chronicle",
+          "icon": "media/chronicle.svg"
+        }
+      ]
+    },
+    "views": {
+      "chronicle": [
+        {
+          "id": "chronicle.sessions",
+          "name": "Sessions",
+          "icon": "media/chronicle.svg",
+          "contextualTitle": "Chronicle"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "chronicle.sessions",
+        "contents": "Chronicle is not initialised yet. Initialising creates its local database and imports your existing Claude Code and Codex sessions.\n[Initialise Chronicle](command:chronicle.init)",
+        "when": "chronicle.state == notInitialised"
+      },
+      {
+        "view": "chronicle.sessions",
+        "contents": "The chronicle command was not found. Install it with:\n`npm install -g chronicle-dev`\n[Install Chronicle CLI](command:chronicle.installCli)\nThen initialise it:\n[Initialise Chronicle](command:chronicle.init)\nIf it is installed somewhere else, set [chronicle.path](command:workbench.action.openSettings?%22chronicle.path%22). See the [npm package](https://www.npmjs.com/package/chronicle-dev) for details.",
+        "when": "chronicle.state == missing"
+      },
+      {
+        "view": "chronicle.sessions",
+        "contents": "Chronicle could not load sessions. Details are in the Chronicle output channel.\n[Refresh](command:chronicle.refresh)\n[Show Output](command:chronicle.showOutput)",
+        "when": "chronicle.state == error"
+      },
+      {
+        "view": "chronicle.sessions",
+        "contents": "No sessions found. Start Claude Code or Codex in a terminal, then refresh.\n[Refresh](command:chronicle.refresh)",
+        "when": "chronicle.state == ok && !config.chronicle.currentWorkspaceOnly"
+      },
+      {
+        "view": "chronicle.sessions",
+        "contents": "No sessions for the open workspace folders.\n[Show All Projects](command:chronicle.showAllProjects)",
+        "when": "chronicle.state == ok && config.chronicle.currentWorkspaceOnly"
+      }
+    ],
+    "commands": [
+      {
+        "command": "chronicle.refresh",
+        "title": "Refresh",
+        "category": "Chronicle",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "chronicle.resume",
+        "title": "Resume Session",
+        "category": "Chronicle",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "chronicle.fork",
+        "title": "Fork Session",
+        "category": "Chronicle",
+        "icon": "$(repo-forked)"
+      },
+      {
+        "command": "chronicle.copyResumeCommand",
+        "title": "Copy Resume Command",
+        "category": "Chronicle",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "chronicle.showDetails",
+        "title": "Show Session Details",
+        "category": "Chronicle",
+        "icon": "$(info)"
+      },
+      {
+        "command": "chronicle.init",
+        "title": "Initialise Chronicle",
+        "category": "Chronicle",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "chronicle.installCli",
+        "title": "Install Chronicle CLI",
+        "category": "Chronicle"
+      },
+      {
+        "command": "chronicle.showCurrentWorkspaceOnly",
+        "title": "Show Current Workspace Only",
+        "category": "Chronicle",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "chronicle.showAllProjects",
+        "title": "Show All Projects",
+        "category": "Chronicle",
+        "icon": "$(filter-filled)"
+      },
+      {
+        "command": "chronicle.showOutput",
+        "title": "Show Output",
+        "category": "Chronicle"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "chronicle.refresh",
+          "when": "view == chronicle.sessions",
+          "group": "navigation@2"
+        },
+        {
+          "command": "chronicle.showCurrentWorkspaceOnly",
+          "when": "view == chronicle.sessions && !config.chronicle.currentWorkspaceOnly",
+          "group": "navigation@1"
+        },
+        {
+          "command": "chronicle.showAllProjects",
+          "when": "view == chronicle.sessions && config.chronicle.currentWorkspaceOnly",
+          "group": "navigation@1"
+        },
+        {
+          "command": "chronicle.init",
+          "when": "view == chronicle.sessions",
+          "group": "z_more@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "chronicle.resume",
+          "when": "view == chronicle.sessions && viewItem =~ /^session/",
+          "group": "inline@1"
+        },
+        {
+          "command": "chronicle.showDetails",
+          "when": "view == chronicle.sessions && viewItem =~ /^session/",
+          "group": "inline@2"
+        },
+        {
+          "command": "chronicle.resume",
+          "when": "view == chronicle.sessions && viewItem =~ /^session/",
+          "group": "1_resume@1"
+        },
+        {
+          "command": "chronicle.fork",
+          "when": "view == chronicle.sessions && viewItem =~ /^session/",
+          "group": "1_resume@2"
+        },
+        {
+          "command": "chronicle.copyResumeCommand",
+          "when": "view == chronicle.sessions && viewItem =~ /^session/",
+          "group": "1_resume@3"
+        },
+        {
+          "command": "chronicle.showDetails",
+          "when": "view == chronicle.sessions && viewItem =~ /^session/",
+          "group": "2_details@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "chronicle.showCurrentWorkspaceOnly",
+          "when": "!config.chronicle.currentWorkspaceOnly"
+        },
+        {
+          "command": "chronicle.showAllProjects",
+          "when": "config.chronicle.currentWorkspaceOnly"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Chronicle",
+      "properties": {
+        "chronicle.path": {
+          "type": "string",
+          "default": "chronicle",
+          "scope": "machine",
+          "markdownDescription": "Path to the `chronicle` executable. Use an absolute path if VS Code cannot find it on `PATH`."
+        },
+        "chronicle.currentWorkspaceOnly": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Only show projects whose sessions are inside one of the open workspace folders."
+        },
+        "chronicle.refreshInterval": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "markdownDescription": "Seconds between automatic refreshes. `0` turns automatic refresh off. The view also refreshes when the window gains focus."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/*.test.js",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.6.0"
+  }
+}

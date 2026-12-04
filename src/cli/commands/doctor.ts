@@ -5,7 +5,10 @@ import { processInspectionSupported } from '../../core/process.js';
 import { Chronicle } from '../../core/chronicle.js';
 import { LATEST_SCHEMA_VERSION } from '../../storage/migrations.js';
 import { schemaVersion } from '../../storage/db.js';
+import { archiveSize } from '../../core/archive.js';
 import { c } from '../format.js';
+import { claudeInstalled, codexInstalled } from './mcp.js';
+import { monitorRunning } from './monitor.js';
 
 type Level = 'ok' | 'warn' | 'fail';
 
@@ -70,6 +73,30 @@ export function registerDoctor(program: Command): void {
                 .join(' ');
               console.log(`    ${c.dim('capabilities')} ${caps}`);
             }
+
+            console.log(`\n${c.bold('Features')}`);
+            const arch = archiveSize(home);
+            const archiveOn = chronicle.config.get('archive.enabled');
+            report(
+              archiveOn ? 'ok' : 'warn',
+              `Transcript archive ${archiveOn ? 'on' : 'off'}: ${arch.files} file(s), ${(arch.bytes / 1024 / 1024).toFixed(1)} MB`,
+              archiveOn ? undefined : 'chronicle config set archive.enabled true',
+            );
+            const total = chronicle.sessions.list().length;
+            const indexed = chronicle.contexts.indexedCount();
+            report('ok', `Search index: ${indexed} of ${total} sessions`, indexed < total ? "updated on the next 'chronicle search' or by the monitor" : undefined);
+            report('ok', `Project memory: ${chronicle.memories.list().length} item(s)`);
+            const cl = claudeInstalled();
+            const cx = codexInstalled();
+            report(
+              cl || cx ? 'ok' : 'warn',
+              `MCP server: Claude Code ${cl ? 'yes' : 'no'}, Codex ${cx ? 'yes' : cx === null ? 'n/a' : 'no'}`,
+              cl && (cx || cx === null) ? undefined : 'chronicle mcp install (lets agents share project memory)',
+            );
+            const mon = monitorRunning();
+            report(mon ? 'ok' : 'warn', `Background monitor ${mon ? 'running' : 'not running'}`, mon ? undefined : 'chronicle monitor install (crash alerts, conflict warnings)');
+            const dir = chronicle.config.get('sync.dir');
+            report('ok', `Sync ${dir ? 'folder ' + tildify(dir) : 'not set up'}`);
           } finally {
             chronicle.close();
           }

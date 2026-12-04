@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import readline from 'node:readline';
-import type { TranscriptMetadata } from '../types.js';
+import type { ConversationEvent, TranscriptMetadata } from '../types.js';
 
 /**
  * Streaming parser for Claude Code JSONL transcripts
@@ -76,7 +76,8 @@ export async function parseTranscript(file: string): Promise<TranscriptMetadata 
           if (lastActivity == null || t > lastActivity) lastActivity = t;
         }
       }
-      if (type === 'user' && rec.isMeta !== true) {
+      // Compaction summaries are written as user records but aren't typed by the user.
+      if (type === 'user' && rec.isMeta !== true && rec.isCompactSummary !== true) {
         const text = humanPromptText(rec.message);
         if (text != null) {
           promptCount++;
@@ -127,4 +128,63 @@ export function humanPromptText(message: unknown): string | null {
 
 function truncate(s: string, n: number): string {
   return s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…';
+}
+
+/** Tools whose input names a file they write. */
+const FILE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
+
+/**
+ * Conversation events from a Claude Code transcript. Main thread only
+ * (sidechains are subagents). Tool results are not included: they're large
+ * and the tool call itself is the evidence we need.
+ */
+export async function* claudeConversation(lines: AsyncIterable<string>): AsyncIterable<ConversationEvent> {
+  for await (const line of lines) {
+    if (!line || line.length > MAX_PARSE_LINE) continue;
+    let rec: Record<string, unknown>;
+    try {
+      rec = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    if ((rec.type !== 'user' && rec.type !== 'assistant') || rec.isSidechain === true) continue;
+    const at = typeof rec.timestamp === 'string' ? Date.parse(rec.timestamp) || null : null;
+
+    if (rec.type === 'user') {
+      if (rec.isMeta === true || rec.isCompactSummary === true) continue;
+      const text = humanPromptText(rec.message);
+      if (text) yield { kind: 'prompt', at, text };
+      continue;
+    }
+
+    const content = (rec.message as { content?: unknown } | undefined)?.content;
+    if (!Array.isArray(content)) continue;
+    const texts: string[] = [];
+    for (const b of content) {
+      if (!b || typeof b !== 'object') continue;
+      const block = b as { type?: unknown; text?: unknown; name?: unknown; input?: unknown };
+      if (block.type === 'text' && typeof block.text === 'string' && block.text.trim()) {
+        texts.push(block.text.trim());
+      } else if (block.type === 'tool_use' && typeof block.name === 'string') {
+        const input = (block.input && typeof block.input === 'object' ? block.input : {}) as Record<string, unknown>;
+        if (block.name === 'TodoWrite' && Array.isArray(input.todos)) {
+          const todos = input.todos
+            .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === 'object')
+            .map((t) => ({ content: String(t.content ?? ''), status: String(t.status ?? 'pending') }))
+            .filter((t) => t.content);
+          yield { kind: 'todos', at, todos };
+          continue;
+        }
+        const file = input.file_path ?? input.notebook_path;
+        yield {
+          kind: 'tool',
+          at,
+          name: block.name,
+          files: FILE_TOOLS.has(block.name) && typeof file === 'string' ? [file] : [],
+          command: block.name === 'Bash' && typeof input.command === 'string' ? input.command : null,
+        };
+      }
+    }
+    if (texts.length) yield { kind: 'reply', at, text: texts.join('\n\n') };
+  }
 }

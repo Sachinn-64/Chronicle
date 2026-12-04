@@ -2,11 +2,12 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { inspectProcesses, processInspectionSupported, type ProcessInfo } from '../../core/process.js';
+import { findExecutable, inspectProcesses, processInspectionSupported, type ProcessInfo } from '../../core/process.js';
 import type { Session } from '../../core/types.js';
 import type {
   AdapterCapabilities,
   AgentAdapter,
+  ConversationEvent,
   DetectionResult,
   DiscoveredSession,
   DiscoveryContext,
@@ -14,7 +15,7 @@ import type {
   ResumeCommand,
   ResumeOptions,
 } from '../types.js';
-import { parseTranscript } from './transcript.js';
+import { claudeConversation, parseTranscript } from './transcript.js';
 
 const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -82,7 +83,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
         stdio: ['ignore', 'pipe', 'ignore'],
       });
       version = /(\d+\.\d+\.\d+)/.exec(out)?.[1] ?? out.trim();
-      executable = which(this.executable);
+      executable = findExecutable(this.executable);
     } catch {
       notes.push(`'${this.executable}' not found on PATH; sessions can be listed but not resumed.`);
     }
@@ -201,6 +202,14 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     if (opts.fork) args.push('--fork-session');
     return { command: this.executable, args, cwd: session.workingDirectory };
   }
+
+  newSessionCommand(cwd: string, prompt?: string): ResumeCommand {
+    return { command: this.executable, args: prompt ? [prompt] : [], cwd };
+  }
+
+  readConversation(lines: AsyncIterable<string>): AsyncIterable<ConversationEvent> {
+    return claudeConversation(lines);
+  }
 }
 
 function toNumber(v: unknown): number | null {
@@ -217,18 +226,4 @@ function looksLikeClaude(command: string): boolean {
 function startTimesMatch(recordStartedAt: number | null, procStartedAt: number): boolean {
   if (recordStartedAt == null || !procStartedAt) return true; // no evidence either way
   return Math.abs(recordStartedAt - procStartedAt) <= START_TIME_TOLERANCE_MS;
-}
-
-function which(cmd: string): string | null {
-  if (cmd.includes('/')) return cmd;
-  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
-    const p = path.join(dir, cmd);
-    try {
-      fs.accessSync(p, fs.constants.X_OK);
-      return p;
-    } catch {
-      /* keep looking */
-    }
-  }
-  return null;
 }

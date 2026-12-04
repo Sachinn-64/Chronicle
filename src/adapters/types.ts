@@ -79,6 +79,25 @@ export interface DiscoveryContext {
   knownFingerprint(nativeSessionId: string): { mtime: number; size: number } | null;
 }
 
+/**
+ * One step of a conversation in an agent-independent shape. Adapters produce
+ * these from their own transcript format; the context engine and search index
+ * only ever see this.
+ */
+export type ConversationEvent =
+  | { kind: 'prompt'; at: number | null; text: string }
+  | { kind: 'reply'; at: number | null; text: string }
+  | {
+      kind: 'tool';
+      at: number | null;
+      name: string;
+      /** Files the tool wrote or edited (as given; may be relative). */
+      files: string[];
+      /** Shell command, for command-running tools. */
+      command: string | null;
+    }
+  | { kind: 'todos'; at: number | null; todos: Array<{ content: string; status: string }> };
+
 export interface AgentAdapter {
   readonly id: AgentId;
   readonly displayName: string;
@@ -90,4 +109,8 @@ export interface AgentAdapter {
   liveSessions(): Promise<LiveSession[]>;
   /** Build the native resume invocation. Only called when capabilities.resumeNative. */
   resumeCommand(session: Session, opts?: ResumeOptions): ResumeCommand;
+  /** Start a brand-new session in `cwd`, optionally with a first prompt (used by handoff). */
+  newSessionCommand(cwd: string, prompt?: string): ResumeCommand;
+  /** Turn transcript lines into conversation events. Only called when capabilities.readTranscript. */
+  readConversation(lines: AsyncIterable<string>): AsyncIterable<ConversationEvent>;
 }

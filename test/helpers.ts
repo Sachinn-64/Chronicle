@@ -87,9 +87,12 @@ export function fakeResolver(): ProjectResolver {
   });
 }
 
-export function openTestChronicle(claude: FakeClaudeHome): Chronicle {
+/** Tests run with the archive off unless they ask for it. */
+export function openTestChronicle(claude: FakeClaudeHome, opts: { archive?: boolean } = {}): Chronicle {
+  const home = tmpDir('sv-home-');
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ 'archive.enabled': opts.archive ?? false }));
   return Chronicle.open({
-    home: tmpDir('sv-home-'),
+    home,
     create: true,
     adapters: new AdapterRegistry([claude.adapter()]),
     resolver: fakeResolver(),

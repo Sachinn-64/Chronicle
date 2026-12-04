@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import { defaultRegistry, type AdapterRegistry } from '../adapters/registry.js';
 import { openDatabase, type DB } from '../storage/db.js';
 import { EventRepository, ProjectRepository, SessionRepository } from '../storage/repositories.js';
-import { databasePath, chronicleHome } from './paths.js';
+import { ContextRepository } from '../storage/context-repo.js';
+import { CheckpointRepository, MemoryRepository, PackageRepository } from '../storage/records.js';
+import { ConfigStore } from './config.js';
+import { ContextEngine } from './context-engine.js';
+import { configPath, databasePath, chronicleHome } from './paths.js';
 import { ProjectResolver } from './project-resolver.js';
 import { SessionManager } from './session-manager.js';
 
@@ -27,17 +31,32 @@ export class Chronicle {
   readonly sessions: SessionRepository;
   readonly events: EventRepository;
   readonly manager: SessionManager;
+  readonly config: ConfigStore;
+  readonly contexts: ContextRepository;
+  readonly context: ContextEngine;
+  readonly memories: MemoryRepository;
+  readonly checkpoints: CheckpointRepository;
+  readonly packages: PackageRepository;
 
   private constructor(
     readonly home: string,
     readonly db: DB,
     readonly adapters: AdapterRegistry,
-    resolver: ProjectResolver,
+    readonly resolver: ProjectResolver,
   ) {
+    this.config = new ConfigStore(configPath(home));
     this.projects = new ProjectRepository(db);
     this.sessions = new SessionRepository(db);
     this.events = new EventRepository(db);
-    this.manager = new SessionManager(adapters, this.projects, this.sessions, this.events, resolver);
+    this.contexts = new ContextRepository(db);
+    this.context = new ContextEngine(adapters, this.contexts);
+    this.memories = new MemoryRepository(db);
+    this.checkpoints = new CheckpointRepository(db);
+    this.packages = new PackageRepository(db);
+    this.manager = new SessionManager(adapters, this.projects, this.sessions, this.events, resolver, {
+      home,
+      archive: this.config.get('archive.enabled'),
+    });
   }
 
   static isInitialized(home = chronicleHome()): boolean {
@@ -50,6 +69,11 @@ export class Chronicle {
     fs.mkdirSync(home, { recursive: true, mode: 0o700 });
     const db = openDatabase(databasePath(home));
     return new Chronicle(home, db, opts.adapters ?? defaultRegistry(), opts.resolver ?? new ProjectResolver());
+  }
+
+  /** The tracked project for a directory, created if needed. */
+  projectFor(dir: string) {
+    return this.projects.upsert(this.resolver.resolve(dir));
   }
 
   close(): void {

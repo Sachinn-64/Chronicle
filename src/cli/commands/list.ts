@@ -35,7 +35,19 @@ export function registerList(program: Command): void {
     .description('Show running and interrupted sessions')
     .option('--json', 'machine-readable output')
     .action(async (opts: { json?: boolean }) => {
-      await withChronicle((chronicle) => runList(chronicle, { status: ['active', 'interrupted', 'recoverable'], json: opts.json }));
+      await withChronicle((chronicle) => {
+        if (!opts.json) {
+          const n = chronicle.sessions.countByStatus();
+          const crashed = n.interrupted + n.recoverable;
+          console.log(
+            `${c.green('●')} ${n.active} running   ${crashed ? c.red('!') : c.dim('!')} ${crashed} crashed   ${c.dim(`○ ${n.paused} paused · ${Object.values(n).reduce((a, b) => a + b, 0)} total`)}\n`,
+          );
+        }
+        runList(chronicle, { status: ['active', 'interrupted', 'recoverable'], json: opts.json });
+        if (!opts.json && chronicle.sessions.countByStatus().interrupted + chronicle.sessions.countByStatus().recoverable > 0) {
+          console.log(c.yellow(`\nRun 'chronicle recover' to see what the crashed sessions left behind and bring them back.`));
+        }
+      });
     });
 }
 

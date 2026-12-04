@@ -28,7 +28,7 @@ export function registerInit(program: Command): void {
         const reports = await chronicle.manager.syncAll();
         for (const r of reports) {
           console.log(
-            `Scanned ${r.agent}: ${c.bold(String(r.discovered))} new, ${r.updated} updated, ${r.unchanged} unchanged`,
+            `Scanned ${r.agent}: ${c.bold(String(r.discovered))} new, ${r.updated} updated, ${r.unchanged} unchanged${r.archived ? `, ${r.archived} archived` : ''}`,
           );
           for (const e of r.errors) console.log(c.yellow(`  warning: ${e}`));
         }
@@ -37,7 +37,10 @@ export function registerInit(program: Command): void {
           `\n${chronicle.projects.list().length} projects, ${Object.values(counts).reduce((a, b) => a + b, 0)} sessions ` +
             `(${counts.active} active, ${counts.interrupted} interrupted)`,
         );
-        console.log(c.dim(`\nNext: 'chronicle list' to see sessions, 'chronicle resume <id>' to restore one.`));
+        console.log(`\n${c.bold('Next')}`);
+        console.log(`  chronicle                  ${c.dim('open the dashboard')}`);
+        console.log(`  chronicle mcp install      ${c.dim('let Claude Code and Codex share project memory')}`);
+        console.log(`  chronicle monitor install  ${c.dim('crash alerts and conflict warnings in the background')}`);
       } finally {
         chronicle.close();
       }

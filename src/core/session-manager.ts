@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { archiveTranscript, hasArchive } from './archive.js';
 import type { AdapterRegistry } from '../adapters/registry.js';
 import type { AgentAdapter, LiveSession } from '../adapters/types.js';
 import type { EventRepository, ProjectRepository, SessionRepository } from '../storage/repositories.js';
@@ -10,9 +11,28 @@ export interface SyncReport {
   discovered: number;
   updated: number;
   unchanged: number;
+  archived: number;
   transitions: Array<{ sessionId: string; from: SessionStatus; to: SessionStatus }>;
   errors: string[];
 }
+
+export interface SessionManagerOptions {
+  /** Chronicle home; the archive lives under it. */
+  home?: string;
+  /** Copy transcripts into the archive during sync. */
+  archive?: boolean;
+  /** Bytes to archive per sync (default 150 MB). */
+  archiveBudgetBytes?: number;
+  now?: () => number;
+}
+
+/** Don't re-archive a running session's transcript more often than this. */
+const ACTIVE_ARCHIVE_INTERVAL_MS = 10 * 60 * 1000;
+/**
+ * Most bytes archived in one sync, so the first run after an upgrade doesn't
+ * stall an ordinary command. The rest is archived on later syncs.
+ */
+const ARCHIVE_BUDGET_BYTES = 150 * 1024 * 1024;
 
 export class AmbiguousSessionError extends Error {
   constructor(readonly ref: string, readonly candidates: Session[]) {
@@ -36,7 +56,8 @@ export class SessionNotFoundError extends Error {
  *   live record + process gone             -> interrupted   (unclean exit evidence)
  *   was active, record removed             -> paused        (agent exited normally)
  *   was interrupted/recoverable/completed  -> unchanged until it runs again
- *   transcript missing on disk             -> unknown
+ *   transcript missing, archived copy      -> paused        (resume restores it)
+ *   transcript missing, no copy            -> unknown
  *   otherwise                              -> paused
  */
 export class SessionManager {
@@ -46,8 +67,12 @@ export class SessionManager {
     private readonly sessions: SessionRepository,
     private readonly events: EventRepository,
     private readonly resolver: ProjectResolver,
-    private readonly now: () => number = Date.now,
+    private readonly opts: SessionManagerOptions = {},
   ) {}
+
+  private now(): number {
+    return (this.opts.now ?? Date.now)();
+  }
 
   async syncAll(): Promise<SyncReport[]> {
     const reports: SyncReport[] = [];
@@ -61,6 +86,7 @@ export class SessionManager {
       discovered: 0,
       updated: 0,
       unchanged: 0,
+      archived: 0,
       transitions: [],
       errors: [],
     };
@@ -167,6 +193,30 @@ export class SessionManager {
       }
     }
 
+    // 4. Keep a copy of every transcript that changed since the last copy.
+    if (this.opts.archive && this.opts.home) {
+      let budget = this.opts.archiveBudgetBytes ?? ARCHIVE_BUDGET_BYTES;
+      for (const s of this.sessions.mapByNative(adapter.id).values()) {
+        if (!s.transcriptPath || s.transcriptMtime == null || s.archivedMtime === s.transcriptMtime) continue;
+        if (s.status === 'active' && s.archivedAt && this.now() - s.archivedAt < ACTIVE_ARCHIVE_INTERVAL_MS) continue;
+        let size: number;
+        try {
+          size = fs.statSync(s.transcriptPath).size;
+        } catch {
+          continue;
+        }
+        if (budget <= 0) break;
+        budget -= size;
+        try {
+          const dest = await archiveTranscript(this.opts.home, s);
+          this.sessions.markArchived(s.id, dest, s.transcriptMtime, this.now());
+          report.archived++;
+        } catch (err) {
+          report.errors.push(`archiving ${s.nativeSessionId} failed: ${(err as Error).message}`);
+        }
+      }
+    }
+
     return report;
   }
 
@@ -192,7 +242,7 @@ export class SessionManager {
     if (s.status === 'interrupted' || s.status === 'recoverable' || s.status === 'completed') {
       return { ...ended(s.status), processId: s.processId };
     }
-    if (s.transcriptPath && !fs.existsSync(s.transcriptPath)) return ended('unknown');
+    if (s.transcriptPath && !fs.existsSync(s.transcriptPath)) return ended(hasArchive(s) ? 'paused' : 'unknown');
     if (!s.transcriptPath && !liveSupported) return ended('unknown');
     return ended('paused');
   }
