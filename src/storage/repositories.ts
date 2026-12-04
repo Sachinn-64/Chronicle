@@ -339,16 +339,95 @@ export class EventRepository {
       .run(sessionId, type, data ? JSON.stringify(data) : null, this.now());
   }
 
+  /**
+   * Events across sessions, newest first. Filters apply to the owning session
+   * (project, agent) and to the event itself (time, type).
+   */
+  recent(filter: EventFilter = {}): SessionEvent[] {
+    const { where, params } = eventWhere(filter);
+    const sql =
+      `SELECT e.* FROM session_events e JOIN sessions s ON s.id = e.session_id` +
+      (where.length ? ` WHERE ${where.join(' AND ')}` : '') +
+      ` ORDER BY e.created_at DESC, e.id DESC` +
+      (filter.limit ? ` LIMIT ${Math.max(1, Math.floor(filter.limit))}` : '');
+    return (this.db.prepare(sql).all(...params) as EventRow[]).map(toEvent);
+  }
+
+  /** Counts used by analytics: crashes detected and resumes through Chronicle. */
+  recoveryCounts(filter: Omit<EventFilter, 'excludeTypes' | 'limit'> = {}): {
+    crashesDetected: number;
+    resumes: number;
+    forks: number;
+  } {
+    const { where, params } = eventWhere(filter);
+    const row = this.db
+      .prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN e.type = 'status_changed' AND json_extract(e.data, '$.to') = 'interrupted' THEN 1 ELSE 0 END), 0) AS crashes,
+           COALESCE(SUM(CASE WHEN e.type = 'resumed' THEN 1 ELSE 0 END), 0) AS resumes,
+           COALESCE(SUM(CASE WHEN e.type = 'resumed' AND json_extract(e.data, '$.fork') = 1 THEN 1 ELSE 0 END), 0) AS forks
+         FROM session_events e JOIN sessions s ON s.id = e.session_id` +
+          (where.length ? ` WHERE ${where.join(' AND ')}` : ''),
+      )
+      .get(...params) as { crashes: number; resumes: number; forks: number };
+    return { crashesDetected: row.crashes, resumes: row.resumes, forks: row.forks };
+  }
+
   forSession(sessionId: string, limit = 50): SessionEvent[] {
     const rows = this.db
       .prepare('SELECT * FROM session_events WHERE session_id = ? ORDER BY created_at DESC, id DESC LIMIT ?')
-      .all(sessionId, limit) as Array<{ id: number; session_id: string; type: string; data: string | null; created_at: number }>;
-    return rows.map((r) => ({
-      id: r.id,
-      sessionId: r.session_id,
-      type: r.type,
-      data: r.data ? (JSON.parse(r.data) as Record<string, unknown>) : null,
-      createdAt: r.created_at,
-    }));
+      .all(sessionId, limit) as EventRow[];
+    return rows.map(toEvent);
   }
+}
+
+export interface EventFilter {
+  projectIds?: string[];
+  agent?: AgentId;
+  /** Only events at or after this time (epoch ms). */
+  since?: number;
+  excludeTypes?: string[];
+  limit?: number;
+}
+
+interface EventRow {
+  id: number;
+  session_id: string;
+  type: string;
+  data: string | null;
+  created_at: number;
+}
+
+const toEvent = (r: EventRow): SessionEvent => ({
+  id: r.id,
+  sessionId: r.session_id,
+  type: r.type,
+  data: r.data ? (JSON.parse(r.data) as Record<string, unknown>) : null,
+  createdAt: r.created_at,
+});
+
+function eventWhere(filter: EventFilter): { where: string[]; params: unknown[] } {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (filter.projectIds) {
+    // An empty list means "no project matched": return nothing rather than everything.
+    if (!filter.projectIds.length) where.push('0');
+    else {
+      where.push(`s.project_id IN (${filter.projectIds.map(() => '?').join(',')})`);
+      params.push(...filter.projectIds);
+    }
+  }
+  if (filter.agent) {
+    where.push('s.agent = ?');
+    params.push(filter.agent);
+  }
+  if (filter.since != null) {
+    where.push('e.created_at >= ?');
+    params.push(filter.since);
+  }
+  if (filter.excludeTypes?.length) {
+    where.push(`e.type NOT IN (${filter.excludeTypes.map(() => '?').join(',')})`);
+    params.push(...filter.excludeTypes);
+  }
+  return { where, params };
 }

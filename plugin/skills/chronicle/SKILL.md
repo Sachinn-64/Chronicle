@@ -1,6 +1,6 @@
 ---
 name: chronicle
-description: Find, inspect and resume the user's Claude Code sessions with the Chronicle CLI. Use when the user asks what they were working on, which sessions are running or crashed, where they left off in a project, to find an earlier conversation, or to get back into a session after closing a terminal or restarting.
+description: Find, inspect and resume the user's Claude Code sessions with the Chronicle CLI. Use when the user asks what they were working on or did this week, which sessions are running or crashed, where they left off in a project, to find an earlier conversation, or to get back into a session after closing a terminal or restarting.
 ---
 
 # Chronicle sessions
@@ -26,6 +26,8 @@ Always use `--json` and read the output yourself; don't paste raw JSON to the us
 | Sessions with a given status | `chronicle list --json --status interrupted paused` |
 | Projects Chronicle knows about | `chronicle projects --json` |
 | Details on one session (git state, history) | `chronicle show <id> --json` |
+| What happened recently (starts, crashes, exits, resumes) | `chronicle history --json --since 7d` |
+| A summary of recent work (sessions, prompts, projects, per day) | `chronicle analytics --json --days 7` |
 
 Useful fields in each session: `id`, `title`, `status`, `project.name`, `workingDirectory`, `gitBranch`, `lastActivity` (epoch ms), `terminalId` and `messageCount`.
 

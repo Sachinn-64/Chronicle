@@ -3,6 +3,7 @@ import { tildify } from '../../core/paths.js';
 import { SESSION_STATUSES, type AgentId, type Project, type Session, type SessionStatus } from '../../core/types.js';
 import type { Chronicle } from '../../core/chronicle.js';
 import { CliError, withChronicle } from '../context.js';
+import { matchProjects } from '../options.js';
 import { agentLabel, c, relativeTime, shortId, statusBadge, table, truncate } from '../format.js';
 
 interface ListOptions {
@@ -45,15 +46,7 @@ function runList(chronicle: Chronicle, opts: ListOptions): void {
   }
 
   const projects = new Map(chronicle.projects.list().map((p) => [p.id, p]));
-  let projectFilter: Set<string> | undefined;
-  if (opts.project) {
-    const needle = opts.project.toLowerCase();
-    const matched = [...projects.values()].filter(
-      (p) => p.name.toLowerCase().includes(needle) || p.repositoryPath.toLowerCase().includes(needle),
-    );
-    if (!matched.length) throw new CliError(`No project matches '${opts.project}'. See 'chronicle projects'.`);
-    projectFilter = new Set(matched.map((p) => p.id));
-  }
+  const projectFilter = opts.project ? matchProjects(chronicle, opts.project) : undefined;
 
   let sessions = chronicle.sessions.list({ agent: opts.agent as AgentId | undefined, statuses });
   if (projectFilter) sessions = sessions.filter((s) => s.projectId && projectFilter.has(s.projectId));

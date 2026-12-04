@@ -21,7 +21,7 @@ $ chronicle resume d24b
 
 Everything stays on your machine. Chronicle only reads Claude Code's files and never changes your repos.
 
-> **Status:** early. Works today with Claude Code on macOS: `init`, `list`, `status`, `projects`, `show`, `resume`, `doctor`. Support for Codex and Cursor, search and handoffs between agents are planned (see the roadmap below).
+> **Status:** early. Works today with Claude Code on macOS: `init`, `list`, `status`, `projects`, `show`, `resume`, `history`, `analytics`, `doctor`. Support for Codex and Cursor, search and handoffs between agents are planned (see the roadmap below).
 
 ## Install
 
@@ -35,6 +35,8 @@ chronicle list          # all sessions, grouped by project
 chronicle status        # running and interrupted sessions only
 chronicle show <id>     # details, current repo state, event history
 chronicle resume <id>   # reopen the original conversation in this terminal
+chronicle history       # what happened recently: starts, crashes, resumes
+chronicle analytics     # last 30 days at a glance
 chronicle doctor        # check the installation and agent integrations
 ```
 
@@ -127,28 +129,40 @@ Trinetra/
 
 The CLI is called `chronicle`, with `chron` as a short alias (`chron resume 7f3a`).
 
+### Available now
+
 | Command | Description |
 |---|---|
-| `chronicle` | Open the interactive terminal UI |
-| `chronicle init` | Initialise Chronicle (creates `~/.chronicle/`) |
-| `chronicle list` | List all tracked sessions |
-| `chronicle status` | Show active sessions |
-| `chronicle resume <session>` | Restore a session using its agent's resume mechanism |
+| `chronicle init` | Set up Chronicle (creates `~/.chronicle/`) and import existing sessions |
+| `chronicle list` | List all tracked sessions, grouped by project |
+| `chronicle status` | Show running and interrupted sessions |
+| `chronicle projects` | List tracked projects |
+| `chronicle show <session>` | Show details, current repo state and history for one session |
+| `chronicle resume <session>` | Reopen a session's original conversation |
+| `chronicle history` | Timeline of session starts, crashes, exits and resumes |
+| `chronicle analytics` | Sessions, prompts and projects over the last 30 days, sessions per day, crashes and resumes |
+| `chronicle doctor` | Check the installation and agent integrations |
+
+```bash
+chronicle list --project api --status interrupted
+chronicle resume 7f3a
+chronicle resume "rate limiter" --print   # print the command instead of running it
+chronicle history --since 2d --project api
+chronicle analytics --days 7
+```
+
+### Planned
+
+These are not built yet. Running them prints an "unknown command" error.
+
+| Command | Description |
+|---|---|
+| `chronicle` | Interactive terminal UI |
 | `chronicle save` | Create a checkpoint for the current session |
 | `chronicle recover` | Detect interrupted sessions and walk through recovery |
 | `chronicle handoff <session> --to <agent>` | Transfer context to another agent |
 | `chronicle search "<query>"` | Search session history |
-| `chronicle projects` | List tracked projects |
-| `chronicle history` | Show session history |
-| `chronicle analytics` | Show development analytics |
-| `chronicle doctor` | Diagnose installation and integration problems |
 | `chronicle config` | Manage configuration |
-
-```bash
-chronicle search "Why did we switch to WAL mode?" --project forge --agent claude
-chronicle handoff 7f3a --to codex
-chronicle resume 7f3a
-```
 
 ---
 
