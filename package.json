@@ -1,6 +1,6 @@
 {
   "name": "chronicle-dev",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Find, resume and hand off your Claude Code and Codex sessions: crash recovery, search, shared project memory over MCP.",
   "type": "module",
   "license": "MIT",
