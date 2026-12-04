@@ -35,7 +35,7 @@ export class ProjectResolver {
   }
 }
 
-/** Prefer the remote's repo name (e.g. stdlib-js/stdlib -> stdlib), else the dir name. */
+/** Prefer the remote's repo name (e.g. github.com/acme/api.git -> api), else the dir name. */
 export function projectName(repositoryPath: string, remoteUrl: string | null): string {
   if (remoteUrl) {
     const m = /([^/:]+?)(?:\.git)?\/?$/.exec(remoteUrl);

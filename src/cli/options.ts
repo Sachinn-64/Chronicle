@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Chronicle } from '../core/chronicle.js';
-import type { Session } from '../core/types.js';
+import { parseAgent } from '../core/handoff.js';
+import type { AgentId, Session } from '../core/types.js';
 import { CliError } from './context.js';
 
 const UNIT_MS: Record<string, number> = {
@@ -24,6 +25,14 @@ export function parsePositiveInt(input: string, name: string): number {
   const n = Number(input);
   if (!Number.isInteger(n) || n < 1) throw new CliError(`${name} must be a whole number of 1 or more, got '${input}'.`);
   return n;
+}
+
+/** Parse an --agent filter: claude / claude-code / codex. */
+export function parseAgentOption(input: string | undefined): AgentId | undefined {
+  if (input === undefined) return undefined;
+  const agent = parseAgent(input);
+  if (!agent) throw new CliError(`Unknown agent '${input}'. Use claude or codex.`);
+  return agent;
 }
 
 /** Project ids whose name or path contains `needle` (case-insensitive). */

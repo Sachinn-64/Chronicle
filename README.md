@@ -20,11 +20,11 @@ Run 'chronicle recover' to see what the crashed sessions left behind and bring t
 
 Everything stays on your machine. Chronicle reads the agents' files, never changes your repos, and only writes to `~/.chronicle` (plus the few places listed under [What Chronicle writes](#what-chronicle-writes)).
 
-> **Status:** early, but complete for Claude Code on macOS. Codex support is built from the Codex source code and hasn't been tried on a real Codex install yet; if you use Codex, please report what you see.
+> **Status:** early, but complete for Claude Code on macOS and Linux. Codex support is built from the Codex source code and hasn't been tried on a real Codex install yet; if you use Codex, please report what you see.
 
 ## Install
 
-Requires Node.js 20+ and macOS. Linux should work but hasn't been tested.
+Requires Node.js 20+ on macOS or Linux. Windows isn't supported yet.
 
 ```bash
 npm install -g chronicle-dev
@@ -197,7 +197,7 @@ On Claude Code older than 2.1.275, add the marketplace first: `/plugin marketpla
 | `chronicle config` | `list`, `get`, `set`, `unset`, `path` |
 | `chronicle doctor` | Check the installation, agents and features |
 
-Most commands take `--json`. Every command and subcommand has `--help`.
+Most commands take `--json`. For help on any command or subcommand, add `--help` or use `chronicle help`, e.g. `chronicle help memory add`.
 
 ### Command reference
 
@@ -218,7 +218,7 @@ All sessions, grouped by project.
 | Option | |
 |---|---|
 | `-p, --project <name>` | only this project (name or part of the path) |
-| `-a, --agent <agent>` | only `claude-code` or `codex` |
+| `-a, --agent <agent>` | only `claude` or `codex` |
 | `-s, --status <status...>` | only these statuses: `active`, `paused`, `interrupted`, `recoverable`, `completed`, `unknown` |
 | `--flat` | one table instead of grouping by project |
 | `-n, --limit <n>` | at most this many sessions |
@@ -310,13 +310,13 @@ Full-text search over every prompt and reply, plus project memory. All words mus
 | Option | |
 |---|---|
 | `-p, --project <name>` | only this project |
-| `-a, --agent <agent>` | only `claude-code` or `codex` |
+| `-a, --agent <agent>` | only `claude` or `codex` |
 | `-n, --limit <n>` | at most this many sessions (default 10) |
 | `--json` | machine-readable output |
 
 ```bash
 chronicle search why did we switch to WAL
-chronicle search jwt -p api -a claude-code -n 5
+chronicle search jwt -p api -a claude -n 5
 ```
 
 #### `chronicle memory` (alias `mem`)
@@ -349,7 +349,7 @@ A timeline of session starts, exits, crashes, resumes, handoffs and checkpoints.
 | Option | |
 |---|---|
 | `-p, --project <name>` | only this project |
-| `-a, --agent <agent>` | only `claude-code` or `codex` |
+| `-a, --agent <agent>` | only `claude` or `codex` |
 | `--since <duration>` | only the last `30m`, `12h`, `7d`, `2w`, ... |
 | `-n, --limit <n>` | at most this many entries (default 30) |
 | `--json` | machine-readable output |
@@ -473,7 +473,7 @@ Each agent has an adapter that declares what it can do; commands check those fla
 
 | Agent | Sessions | Running sessions | Resume | Status |
 |---|---|---|---|---|
-| Claude Code | `~/.claude/projects/<dir>/<id>.jsonl` | `~/.claude/sessions/<pid>.json`, checked against `ps` | `claude --resume <id>` from the original directory | **Verified** on 2.1.x, macOS |
+| Claude Code | `~/.claude/projects/<dir>/<id>.jsonl` | `~/.claude/sessions/<pid>.json`, checked against `ps` | `claude --resume <id>` from the original directory | **Verified** on 2.1.x, macOS and Linux |
 | OpenAI Codex CLI | `~/.codex/sessions/YYYY/MM/DD/rollout-<ts>-<id>.jsonl`; names from `session_index.jsonl` | lock on `~/.codex/thread-writer-locks/<id>.lock`, checked with `lsof` (Codex 0.155+) | `codex resume <id>` / `codex fork <id>` | Built from the Codex source; **not yet tested** on a real install |
 | Cursor | | | | Not started |
 
@@ -513,7 +513,7 @@ Versioned, forward-only migrations tracked with `PRAGMA user_version`.
 - **Codex crashes look like normal exits.** Codex releases its lock when the process dies for any reason, so a crashed Codex session shows as `paused`, not `interrupted`. It can still be resumed.
 - **Older Codex.** Running Codex sessions are only detected on Codex 0.155+. Archived Codex sessions and `.jsonl.zst` rollouts aren't read.
 - **PID reuse.** A Claude process counts as live only if it looks like `claude` and started within 5 minutes of when its record says.
-- **New windows** work with Terminal, iTerm, WezTerm and kitty on macOS, and gnome-terminal, konsole or x-terminal-emulator on Linux.
+- **New windows** work with Terminal, iTerm, WezTerm and kitty on macOS, and gnome-terminal, konsole, x-terminal-emulator, xterm, WezTerm or kitty on Linux.
 - **Sync** carries memory and the session list, not transcripts.
 - **The VS Code extension** hasn't been tried in a running VS Code window yet.
 
@@ -557,6 +557,8 @@ Development: `npm install`, `npm run dev -- <command>`, `npm test`, `npm run bui
 
 | Platform | Status |
 |---|---|
-| macOS | Supported |
-| Linux | Supported |
-| Windows | Planned |
+| macOS | Supported, used daily |
+| Linux | Supported. Tested on Debian 12 (Node 20, arm64) with fake agent sessions: live and crash detection, resume, archive restore, handoff, search, memory, MCP, sync, monitor and the dashboard |
+| Windows | Not supported yet: session detection relies on `ps` and `lsof` |
+
+On Linux, install `lsof` to see which Codex sessions are running, and `notify-send` (libnotify) for crash notifications. `monitor install` needs systemd; without it, run `chronicle monitor --quiet` from your own init system.

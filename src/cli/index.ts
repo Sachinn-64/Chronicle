@@ -34,7 +34,10 @@ program
   .name('chronicle')
   .description('Find, resume and hand off your Claude Code and Codex sessions')
   .version(version)
-  .showHelpAfterError();
+  .usage('[options] [command]')
+  .showHelpAfterError()
+  // Our own `help` below follows nested commands (`help memory add`).
+  .helpCommand(false);
 
 registerInit(program);
 registerList(program);
@@ -53,6 +56,24 @@ registerMcp(program);
 registerMonitor(program);
 registerSync(program);
 registerDoctor(program);
+
+program
+  .command('help')
+  .description('Show help for a command, e.g. chronicle help memory add')
+  .argument('[command...]', 'command and subcommand names')
+  .action((names: string[]) => {
+    let cmd: Command = program;
+    for (const name of names) {
+      const next = cmd.commands.find((c) => c.name() === name || c.aliases().includes(name));
+      if (!next) {
+        process.stderr.write(`error: unknown command '${names.join(' ')}'. See 'chronicle --help'.\n`);
+        process.exitCode = 1;
+        return;
+      }
+      cmd = next;
+    }
+    cmd.outputHelp();
+  });
 
 // Bare `chronicle` in a terminal opens the dashboard; piped, it shows status.
 program.argument('[command]').action(async (unknown: string | undefined) => {

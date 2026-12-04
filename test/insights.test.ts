@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildHistory, computeAnalytics, localDate, windowStart } from '../src/core/insights.js';
 import type { Project, Session } from '../src/core/types.js';
-import { parseDuration, parsePositiveInt } from '../src/cli/options.js';
+import { parseAgentOption, parseDuration, parsePositiveInt } from '../src/cli/options.js';
 import { FakeClaudeHome, openTestChronicle } from './helpers.js';
 
 const DAY = 86_400_000;
@@ -146,5 +146,13 @@ describe('option parsing', () => {
     expect(parsePositiveInt('12', '--limit')).toBe(12);
     expect(() => parsePositiveInt('0', '--limit')).toThrow();
     expect(() => parsePositiveInt('1.5', '--limit')).toThrow();
+  });
+
+  it('parses --agent, accepting short names and rejecting unsupported agents', () => {
+    expect(parseAgentOption(undefined)).toBeUndefined();
+    expect(parseAgentOption('claude')).toBe('claude-code');
+    expect(parseAgentOption('Claude-Code')).toBe('claude-code');
+    expect(parseAgentOption('codex')).toBe('codex');
+    expect(() => parseAgentOption('cursor')).toThrow(/Unknown agent/);
   });
 });

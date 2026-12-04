@@ -164,6 +164,5 @@ export function parseAgent(name: string): AgentId | null {
   const n = name.toLowerCase().trim();
   if (n === 'claude' || n === 'claude-code' || n === 'cc') return 'claude-code';
   if (n === 'codex' || n === 'openai-codex') return 'codex';
-  if (n === 'cursor') return 'cursor';
   return null;
 }

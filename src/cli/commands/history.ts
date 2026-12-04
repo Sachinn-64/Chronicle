@@ -1,9 +1,9 @@
 import type { Command } from 'commander';
 import { buildHistory, type HistoryEntry } from '../../core/insights.js';
-import type { AgentId, SessionStatus } from '../../core/types.js';
+import type { SessionStatus } from '../../core/types.js';
 import { withChronicle } from '../context.js';
 import { agentLabel, c, shortId, statusBadge, table, truncate } from '../format.js';
-import { matchProjects, parseDuration, parsePositiveInt } from '../options.js';
+import { matchProjects, parseAgentOption, parseDuration, parsePositiveInt } from '../options.js';
 
 interface HistoryOptions {
   project?: string;
@@ -18,7 +18,7 @@ export function registerHistory(program: Command): void {
     .command('history')
     .description('Show a timeline of session starts, crashes, exits and resumes')
     .option('-p, --project <name>', 'only sessions in this project (name or path substring)')
-    .option('-a, --agent <agent>', 'only sessions of this agent (claude-code, codex, cursor)')
+    .option('-a, --agent <agent>', 'only sessions of this agent (claude or codex)')
     .option('--since <duration>', 'only the last 30m, 12h, 7d, 2w, ...')
     .option('-n, --limit <n>', 'maximum entries to show', '30')
     .option('--json', 'machine-readable output')
@@ -27,7 +27,7 @@ export function registerHistory(program: Command): void {
         const limit = parsePositiveInt(opts.limit ?? '30', '--limit');
         const since = opts.since ? Date.now() - parseDuration(opts.since) : undefined;
         const projectIds = opts.project ? [...matchProjects(chronicle, opts.project)] : undefined;
-        const agent = opts.agent as AgentId | undefined;
+        const agent = parseAgentOption(opts.agent);
 
         let sessions = chronicle.sessions.list({ agent });
         if (projectIds) sessions = sessions.filter((s) => s.projectId && projectIds.includes(s.projectId));

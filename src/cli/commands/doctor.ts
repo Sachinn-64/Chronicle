@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import type { Command } from 'commander';
 import { databasePath, tildify, chronicleHome } from '../../core/paths.js';
-import { processInspectionSupported } from '../../core/process.js';
+import { findExecutable, processInspectionSupported } from '../../core/process.js';
 import { Chronicle } from '../../core/chronicle.js';
 import { LATEST_SCHEMA_VERSION } from '../../storage/migrations.js';
 import { schemaVersion } from '../../storage/db.js';
@@ -28,11 +28,11 @@ export function registerDoctor(program: Command): void {
       console.log(c.bold('Environment'));
       const major = Number(process.versions.node.split('.')[0]);
       report(major >= 20 ? 'ok' : 'fail', `Node.js ${process.versions.node}`, major >= 20 ? undefined : 'Node 20+ required');
-      report(
-        process.platform === 'darwin' ? 'ok' : 'warn',
-        `Platform ${process.platform}/${process.arch}`,
-        process.platform === 'darwin' ? undefined : 'macOS is the primary supported platform today',
-      );
+      const supported = process.platform === 'darwin' || process.platform === 'linux';
+      report(supported ? 'ok' : 'warn', `Platform ${process.platform}/${process.arch}`, supported ? undefined : 'only macOS and Linux are supported today');
+      if (process.platform === 'linux' && !findExecutable('lsof')) {
+        report('warn', 'lsof not installed', 'needed to see which Codex sessions are running (e.g. sudo apt install lsof)');
+      }
       report(
         processInspectionSupported() ? 'ok' : 'warn',
         'Process inspection',

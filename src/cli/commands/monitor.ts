@@ -164,6 +164,9 @@ export function registerMonitor(program: Command): void {
       } else if (process.platform === 'linux') {
         const body = systemdUnit(args);
         if (opts.print) return void console.log(`${c.dim('# ' + tildify(unitFile()))}\n${body}`);
+        if (!findExecutable('systemctl')) {
+          throw new CliError("systemd isn't available here (no 'systemctl'). Run 'chronicle monitor' in a terminal, or start it from your own init system with 'chronicle monitor --quiet'.");
+        }
         fs.mkdirSync(path.dirname(unitFile()), { recursive: true });
         fs.writeFileSync(unitFile(), body);
         execFileSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'inherit' });
@@ -182,7 +185,7 @@ export function registerMonitor(program: Command): void {
         if (launchdLoaded()) execFileSync('launchctl', ['bootout', `gui/${uid()}/${LABEL}`], { stdio: 'ignore' });
         fs.rmSync(plistFile(), { force: true });
       } else if (process.platform === 'linux') {
-        if (fs.existsSync(unitFile())) {
+        if (fs.existsSync(unitFile()) && findExecutable('systemctl')) {
           execFileSync('systemctl', ['--user', 'disable', '--now', 'chronicle-monitor.service'], { stdio: 'ignore' });
           fs.rmSync(unitFile(), { force: true });
           execFileSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'ignore' });

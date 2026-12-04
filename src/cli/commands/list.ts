@@ -1,9 +1,9 @@
 import type { Command } from 'commander';
 import { tildify } from '../../core/paths.js';
-import { SESSION_STATUSES, type AgentId, type Project, type Session, type SessionStatus } from '../../core/types.js';
+import { SESSION_STATUSES, type Project, type Session, type SessionStatus } from '../../core/types.js';
 import type { Chronicle } from '../../core/chronicle.js';
 import { CliError, withChronicle } from '../context.js';
-import { matchProjects } from '../options.js';
+import { matchProjects, parseAgentOption } from '../options.js';
 import { agentLabel, c, relativeTime, shortId, statusBadge, table, truncate } from '../format.js';
 
 interface ListOptions {
@@ -21,7 +21,7 @@ export function registerList(program: Command): void {
     .alias('ls')
     .description('List tracked sessions, grouped by project')
     .option('-p, --project <name>', 'only sessions in this project (name or path substring)')
-    .option('-a, --agent <agent>', 'only sessions of this agent (claude-code, codex, cursor)')
+    .option('-a, --agent <agent>', 'only sessions of this agent (claude or codex)')
     .option('-s, --status <status...>', `only these statuses (${SESSION_STATUSES.join(', ')})`)
     .option('--flat', 'one table instead of grouping by project')
     .option('-n, --limit <n>', 'maximum sessions to show')
@@ -60,7 +60,7 @@ function runList(chronicle: Chronicle, opts: ListOptions): void {
   const projects = new Map(chronicle.projects.list().map((p) => [p.id, p]));
   const projectFilter = opts.project ? matchProjects(chronicle, opts.project) : undefined;
 
-  let sessions = chronicle.sessions.list({ agent: opts.agent as AgentId | undefined, statuses });
+  let sessions = chronicle.sessions.list({ agent: parseAgentOption(opts.agent), statuses });
   if (projectFilter) sessions = sessions.filter((s) => s.projectId && projectFilter.has(s.projectId));
   if (opts.limit) sessions = sessions.slice(0, Math.max(1, Number(opts.limit) || 0));
 

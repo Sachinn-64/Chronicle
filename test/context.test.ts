@@ -214,6 +214,9 @@ describe('config and terminals', () => {
     expect(pickTerminal('auto', {}, 'darwin')).toBe('Terminal');
     expect(pickTerminal('kitty', {}, 'darwin')).toBe('kitty');
     expect(pickTerminal('auto', {}, 'win32')).toBeNull();
+    expect(pickTerminal('auto', {}, 'linux')).toBe('linux');
+    expect(pickTerminal('auto', { TERM: 'xterm-kitty' }, 'linux')).toBe('kitty');
+    expect(pickTerminal('auto', { TERM_PROGRAM: 'WezTerm' }, 'linux')).toBe('WezTerm');
     const line = shellLine({ command: 'claude', args: ['--resume', 'abc'], cwd: "/my repo/it's" });
     expect(line).toBe(`cd '/my repo/it'\\''s' && claude --resume abc`);
     const inv = newWindowInvocation('Terminal', line, '/x')!;

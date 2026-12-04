@@ -1,8 +1,8 @@
 import type { Command } from 'commander';
-import type { AgentId, Session } from '../../core/types.js';
+import type { Session } from '../../core/types.js';
 import { withChronicle } from '../context.js';
 import { c, relativeTime } from '../format.js';
-import { matchProjects, parsePositiveInt } from '../options.js';
+import { matchProjects, parseAgentOption, parsePositiveInt } from '../options.js';
 import { highlight, plural, progress, sessionLine } from '../ui.js';
 
 interface SearchOptions {
@@ -18,7 +18,7 @@ export function registerSearch(program: Command): void {
     .description('Search every conversation and your project memory')
     .argument('<query...>', 'words to find (all must match; the last one can be a prefix)')
     .option('-p, --project <name>', 'only sessions in this project (name or path substring)')
-    .option('-a, --agent <agent>', 'only sessions of this agent (claude-code, codex)')
+    .option('-a, --agent <agent>', 'only sessions of this agent (claude or codex)')
     .option('-n, --limit <n>', 'maximum sessions to show', '10')
     .option('--json', 'machine-readable output')
     .action(async (words: string[], opts: SearchOptions) => {
@@ -26,7 +26,7 @@ export function registerSearch(program: Command): void {
         const query = words.join(' ');
         const limit = parsePositiveInt(opts.limit ?? '10', '--limit');
         const projectIds = opts.project ? [...matchProjects(chronicle, opts.project)] : undefined;
-        let sessions = chronicle.sessions.list({ agent: opts.agent as AgentId | undefined });
+        let sessions = chronicle.sessions.list({ agent: parseAgentOption(opts.agent) });
         if (projectIds) sessions = sessions.filter((s) => s.projectId && projectIds.includes(s.projectId));
 
         // Index anything new or changed since the last search.

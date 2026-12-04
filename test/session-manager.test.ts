@@ -8,8 +8,8 @@ describe('SessionManager', () => {
   it('Scenario 1: discovers and distinguishes sessions across projects', async () => {
     const claude = new FakeClaudeHome();
     const ids = [
-      claude.writeTranscript({ cwd: '/repos/stdlib', turns: [{ prompt: 'vega plotting' }] }),
-      claude.writeTranscript({ cwd: '/repos/stdlib/lib/ndarray', turns: [{ prompt: 'ndarray kernels' }] }),
+      claude.writeTranscript({ cwd: '/repos/webapp', turns: [{ prompt: 'login page' }] }),
+      claude.writeTranscript({ cwd: '/repos/webapp/packages/ui', turns: [{ prompt: 'button styles' }] }),
       claude.writeTranscript({ cwd: '/repos/forge', turns: [{ prompt: 'backend architecture' }] }),
       claude.writeTranscript({ cwd: '/repos/forge', turns: [{ prompt: 'database' }] }),
       claude.writeTranscript({ cwd: '/repos/trinetra', turns: [{ prompt: 'face recognition' }] }),
@@ -28,8 +28,8 @@ describe('SessionManager', () => {
     const projects = chronicle.projects.listWithCounts();
     expect(projects.map((p) => [p.name, p.sessionCount]).sort()).toEqual([
       ['forge', 2],
-      ['stdlib', 2], // subdirectory sessions fold into the repo
       ['trinetra', 1],
+      ['webapp', 2], // subdirectory sessions fold into the repo
     ]);
   });
 

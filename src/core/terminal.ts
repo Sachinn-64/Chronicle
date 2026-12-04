@@ -23,7 +23,11 @@ export function pickTerminal(setting: Config['terminal.app'], env: NodeJS.Proces
     if (env.TERM === 'xterm-kitty') return 'kitty';
     return 'Terminal';
   }
-  if (platform === 'linux') return 'linux';
+  if (platform === 'linux') {
+    if (env.TERM_PROGRAM === 'WezTerm') return 'WezTerm';
+    if (env.TERM === 'xterm-kitty') return 'kitty';
+    return 'linux';
+  }
   return null;
 }
 
@@ -60,6 +64,7 @@ export function newWindowInvocation(app: App, line: string, cwd: string): { comm
       }
       if (findExecutable('konsole')) return { command: 'konsole', args: ['--workdir', cwd, '-e', shell, '-lc', `${line}; exec ${shell}`] };
       if (findExecutable('x-terminal-emulator')) return { command: 'x-terminal-emulator', args: ['-e', shell, '-lc', `${line}; exec ${shell}`] };
+      if (findExecutable('xterm')) return { command: 'xterm', args: ['-e', shell, '-lc', `${line}; exec ${shell}`] };
       return null;
   }
 }
@@ -68,7 +73,14 @@ export function newWindowInvocation(app: App, line: string, cwd: string): { comm
 export function openInNewWindow(cmd: ResumeCommand, setting: Config['terminal.app']): string {
   const app = pickTerminal(setting);
   const inv = app && newWindowInvocation(app, shellLine(cmd), cmd.cwd);
-  if (!app || !inv) throw new Error(`Don't know how to open a terminal window on ${process.platform}.`);
+  if (!app) throw new Error(`Opening a new terminal window isn't supported on ${process.platform}. Run it without -w.`);
+  if (!inv) {
+    throw new Error(
+      app === 'linux'
+        ? "No terminal found to open a new window (looked for gnome-terminal, konsole, x-terminal-emulator and xterm). Run it without -w, or set 'chronicle config set terminal.app WezTerm' or 'kitty'."
+        : `Can't open a ${app} window.`,
+    );
+  }
   if (inv.command === 'osascript') {
     execFileSync(inv.command, inv.args, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 15_000 });
   } else {
